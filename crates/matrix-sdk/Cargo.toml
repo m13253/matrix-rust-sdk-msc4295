@@ -72,6 +72,7 @@ docsrs = ["e2e-encryption", "sqlite", "indexeddb", "sso-login", "qrcode", "feder
 
 # Add support for inline media galleries via msgtypes
 unstable-msc4274 = ["ruma/unstable-msc4274", "matrix-sdk-base/unstable-msc4274"]
+unstable-msc4295 = ["ruma/unstable-msc4295"]
 
 experimental-search = ["matrix-sdk-search"]
 

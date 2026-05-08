@@ -34,7 +34,7 @@ use ruma::{
     },
     serde::Raw,
     DeviceId, OwnedDeviceId, OwnedRoomId, OwnedTransactionId, OwnedUserId, RoomId,
-    SecondsSinceUnixEpoch, TransactionId, UserId,
+    SecondsSinceUnixEpoch, TransactionId, UInt, UserId,
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
@@ -485,6 +485,7 @@ impl OutboundGroupSession {
         &self,
         payload: &T,
         relates_to: Option<serde_json::Value>,
+        bounce_limit: Option<UInt>,
     ) -> Raw<RoomEncryptedEventContent> {
         let ciphertext = self
             .encrypt_helper(
@@ -508,7 +509,12 @@ impl OutboundGroupSession {
                 "An outbound group session is always using one of the supported algorithms"
             ),
         };
-        let content = RoomEncryptedEventContent { scheme, relates_to, other: Default::default() };
+        let content = RoomEncryptedEventContent {
+            scheme,
+            relates_to,
+            bounce_limit,
+            other: Default::default(),
+        };
         Raw::new(&content).expect("m.room.encrypted event content can always be serialized")
     }
 
@@ -547,7 +553,12 @@ impl OutboundGroupSession {
             .get_field::<serde_json::Value>("m.relates_to")
             .expect("serde_json::Value deserialization with valid JSON input never fails");
 
-        self.encrypt_inner(&payload, relates_to).await
+        let bounce_limit = content
+            .get_field::<UInt>("io.github.m13253.bounce_limit")
+            .or_else(|_| content.get_field::<UInt>("m.bounce_limit"))
+            .expect("js_int::UInt deserialization with valid JSON input never fails");
+
+        self.encrypt_inner(&payload, relates_to, bounce_limit).await
     }
 
     /// Encrypt a room state event for the given room.
@@ -586,7 +597,7 @@ impl OutboundGroupSession {
         }
 
         let payload = Payload { event_type, state_key, content, room_id: &self.room_id };
-        self.encrypt_inner(&payload, None).await
+        self.encrypt_inner(&payload, None, None).await
     }
 
     fn elapsed(&self) -> bool {

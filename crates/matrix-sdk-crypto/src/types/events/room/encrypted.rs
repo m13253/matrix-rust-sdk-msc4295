@@ -16,7 +16,7 @@
 
 use std::collections::BTreeMap;
 
-use ruma::{events::AnyToDeviceEventContent, serde::JsonCastable, OwnedDeviceId, RoomId};
+use ruma::{events::AnyToDeviceEventContent, serde::JsonCastable, OwnedDeviceId, RoomId, UInt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use vodozemac::{megolm::MegolmMessage, olm::OlmMessage, Curve25519PublicKey};
@@ -217,6 +217,15 @@ pub struct RoomEncryptedEventContent {
     /// Information about related events.
     #[serde(rename = "m.relates_to", skip_serializing_if = "Option::is_none")]
     pub relates_to: Option<Value>,
+
+    /// [MSC4295](https://github.com/matrix-org/matrix-spec-proposals/pull/4295): The bounce limit
+    /// of this message, in the unencrypted envelope.
+    #[serde(
+        rename = "io.github.m13253.bounce_limit",
+        skip_serializing_if = "Option::is_none",
+        alias = "m.bounce_limit"
+    )]
+    pub bounce_limit: Option<UInt>,
 
     /// The other data of the encrypted content.
     #[serde(flatten)]
